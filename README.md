@@ -8,7 +8,7 @@ The site is in production at [hartverwarmers.be](https://hartverwarmers.be).
 
 ## Stack
 
-- **Laravel 13** (PHP 8.4) — application framework
+- **Laravel 13** (PHP 8.5) — application framework
 - **Livewire 4** + **Flux UI 2 (Pro)** — server-driven reactive UI
 - **Tailwind CSS 4** — styling
 - **SQLite** — primary database
@@ -17,6 +17,8 @@ The site is in production at [hartverwarmers.be](https://hartverwarmers.be).
 - **Sentry** — error tracking
 
 ## Local setup
+
+Use PHP 8.5 for both the web server and CLI. With Laravel Herd, run `herd isolate 8.5` in the project directory and use `herd php` / `herd composer` for CLI commands; the global `php` command may use another version.
 
 ```bash
 # Install PHP and JS dependencies
