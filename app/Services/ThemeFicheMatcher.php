@@ -36,7 +36,7 @@ class ThemeFicheMatcher
     public function match(Fiche $fiche, Collection $themes, string $catalogueHash): int
     {
         $content = $this->content($fiche);
-        $response = (new FicheThemeMatchAgent)->prompt(
+        $response = (new FicheThemeMatchAgent($themes->pluck('slug')->all()))->prompt(
             "Activiteitenfiche:\n".json_encode($content, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)
             ."\n\nKalenderthema's:\n".$themes->toJson(JSON_UNESCAPED_UNICODE),
         );

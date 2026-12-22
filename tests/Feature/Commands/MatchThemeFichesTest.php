@@ -7,6 +7,8 @@ use App\Models\Fiche;
 use App\Models\Theme;
 use App\Services\ThemeFicheMatcher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\JsonSchema\JsonSchemaTypeFactory;
+use Laravel\Ai\ObjectSchema;
 use Tests\TestCase;
 
 class MatchThemeFichesTest extends TestCase
@@ -17,6 +19,15 @@ class MatchThemeFichesTest extends TestCase
     {
         parent::setUp();
         config(['ai.providers.anthropic.key' => 'test-key']);
+    }
+
+    public function test_theme_slugs_are_constrained_to_the_catalogue(): void
+    {
+        $slugs = ['nieuwjaar', 'kerstmis'];
+        $agent = new FicheThemeMatchAgent($slugs);
+        $schema = (new ObjectSchema($agent->schema(new JsonSchemaTypeFactory)))->toArray();
+
+        $this->assertSame($slugs, $schema['properties']['matches']['items']['properties']['slug']['enum'] ?? null);
     }
 
     public function test_it_adds_matches_preserves_curated_links_and_processes_each_fiche_once(): void
@@ -33,6 +44,11 @@ class MatchThemeFichesTest extends TestCase
         });
 
         $this->artisan('themes:match-fiches')->assertSuccessful();
+        FicheThemeMatchAgent::assertPrompted(function ($prompt) use ($curated, $automatic): bool {
+            $schema = (new ObjectSchema($prompt->agent->schema(new JsonSchemaTypeFactory)))->toArray();
+
+            return $schema['properties']['matches']['items']['properties']['slug']['enum'] === [$curated->slug, $automatic->slug];
+        });
         $this->assertNotNull($fiche->fresh()->themes_matched_at);
         $this->assertDatabaseHas('fiche_theme', ['fiche_id' => $fiche->id, 'theme_id' => $curated->id, 'is_automatic' => false]);
         $this->assertDatabaseHas('fiche_theme', ['fiche_id' => $fiche->id, 'theme_id' => $automatic->id, 'is_automatic' => true]);
