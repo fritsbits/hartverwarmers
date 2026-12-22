@@ -90,12 +90,37 @@ class MatchThemeFichesTest extends TestCase
     {
         Theme::factory()->create();
         $fiche = Fiche::factory()->published()->create();
-        FicheThemeMatchAgent::fake([['matches' => [['slug' => 'verzonnen']]]]);
+        $calls = 0;
+        FicheThemeMatchAgent::fake(function () use (&$calls) {
+            $calls++;
+
+            return ['matches' => [['slug' => 'verzonnen']]];
+        });
 
         $this->artisan('themes:match-fiches')->assertFailed();
 
         $this->assertNull($fiche->fresh()->themes_matched_at);
         $this->assertDatabaseCount('fiche_theme', 0);
+        $this->assertSame(2, $calls);
+    }
+
+    public function test_it_requests_a_corrected_assessment_before_saving_unknown_slugs(): void
+    {
+        $theme = Theme::factory()->create(['slug' => 'poezieweek']);
+        Theme::factory()->create(['slug' => 'nieuwjaar']);
+        $fiche = Fiche::factory()->published()->create();
+        FicheThemeMatchAgent::fake([
+            ['matches' => [['slug' => 'nieuwjaar'], ['slug' => 'poëzieweek']]],
+            ['matches' => [['slug' => 'poezieweek']]],
+        ]);
+
+        $this->artisan('themes:match-fiches')->assertSuccessful();
+
+        FicheThemeMatchAgent::assertPrompted(fn ($prompt) => str_contains($prompt->prompt, 'Ongeldige slugs uit het vorige antwoord:')
+            && str_contains($prompt->prompt, 'poëzieweek'));
+        $this->assertNotNull($fiche->fresh()->themes_matched_at);
+        $this->assertDatabaseHas('fiche_theme', ['fiche_id' => $fiche->id, 'theme_id' => $theme->id, 'is_automatic' => true]);
+        $this->assertDatabaseCount('fiche_theme', 1);
     }
 
     public function test_limit_and_dry_run_do_not_lose_unprocessed_fiches(): void

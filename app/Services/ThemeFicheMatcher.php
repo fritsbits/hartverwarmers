@@ -36,27 +36,44 @@ class ThemeFicheMatcher
     public function match(Fiche $fiche, Collection $themes, string $catalogueHash): int
     {
         $content = $this->content($fiche);
-        $response = (new FicheThemeMatchAgent($themes->pluck('slug')->all()))->prompt(
-            "Activiteitenfiche:\n".json_encode($content, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)
-            ."\n\nKalenderthema's:\n".$themes->toJson(JSON_UNESCAPED_UNICODE),
-        );
-        $matches = $response['matches'] ?? null;
-
-        if (! is_array($matches)) {
-            throw new \RuntimeException('Geen geldige lijst met themavoorstellen ontvangen.');
-        }
-
+        $prompt = "Activiteitenfiche:\n".json_encode($content, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)
+            ."\n\nKalenderthema's:\n".$themes->toJson(JSON_UNESCAPED_UNICODE);
         $themeIds = [];
 
-        foreach ($matches as $match) {
-            $slug = is_array($match) ? ($match['slug'] ?? null) : null;
-            $theme = is_string($slug) ? $themes->firstWhere('slug', $slug) : null;
+        for ($attempt = 0; $attempt < 2; $attempt++) {
+            $response = (new FicheThemeMatchAgent($themes->pluck('slug')->all()))->prompt($prompt);
+            $matches = $response['matches'] ?? null;
 
-            if ($theme === null) {
+            if (! is_array($matches)) {
+                throw new \RuntimeException('Geen geldige lijst met themavoorstellen ontvangen.');
+            }
+
+            $themeIds = [];
+            $unknownSlugs = [];
+
+            foreach ($matches as $match) {
+                $slug = is_array($match) ? ($match['slug'] ?? null) : null;
+                $theme = is_string($slug) ? $themes->firstWhere('slug', $slug) : null;
+
+                if ($theme === null) {
+                    $unknownSlugs[] = $slug;
+                } else {
+                    $themeIds[] = $theme->id;
+                }
+            }
+
+            if ($unknownSlugs === []) {
+                break;
+            }
+
+            if ($attempt === 1) {
                 throw new \RuntimeException('Onbekend kalenderthema ontvangen.');
             }
 
-            $themeIds[] = $theme->id;
+            $prompt .= "\n\nOngeldige slugs uit het vorige antwoord: "
+                .json_encode($unknownSlugs, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)
+                ."\nGeef de volledige beoordeling opnieuw. Kopieer slugs letter voor letter uit de catalogus hierboven. "
+                .'Laat een voorgesteld thema weg als het niet in die catalogus staat. Een lege lijst is geldig.';
         }
 
         $added = DB::transaction(function () use ($fiche, $content, $themeIds, $catalogueHash): int {
