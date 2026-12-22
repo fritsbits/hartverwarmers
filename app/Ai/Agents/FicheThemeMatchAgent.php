@@ -16,6 +16,9 @@ class FicheThemeMatchAgent implements Agent, HasStructuredOutput
 {
     use Promptable;
 
+    /** @param list<string> $themeSlugs */
+    public function __construct(private array $themeSlugs) {}
+
     public function instructions(): string
     {
         return <<<'PROMPT'
@@ -33,7 +36,7 @@ class FicheThemeMatchAgent implements Agent, HasStructuredOutput
     {
         return [
             'matches' => $schema->array()->required()->items($schema->object([
-                'slug' => $schema->string()->required(),
+                'slug' => $schema->string()->enum($this->themeSlugs)->required(),
                 'reason' => $schema->string()->required(),
             ])),
         ];
