@@ -317,13 +317,10 @@
 
                 <div class="flex items-center justify-between gap-3 py-2.5">
                     <span class="text-sm text-[var(--color-text-secondary)]">
-                        Gepubliceerde fiches na de datumstempel
-                        @if($themesHealth['watermark'])
-                            <span class="text-[var(--color-text-tertiary)]">({{ $themesHealth['watermark'] }})</span>
-                        @endif
+                        Fiches die wachten op automatische themakoppeling
                     </span>
                     <div class="flex items-center gap-2">
-                        <span class="text-sm font-medium tabular-nums">{{ $themesHealth['fiches_after_watermark'] ?? 'geen datumstempel' }}</span>
+                        <span class="text-sm font-medium tabular-nums">{{ $themesHealth['fiches_after_watermark'] ?? 'nog niet gemeten' }}</span>
                         <flux:badge size="sm" :color="$themesExceeded->contains('fiches_after_watermark') ? 'red' : 'green'" inset="top bottom">{{ $themesExceeded->contains('fiches_after_watermark') ? 'Aandacht' : 'OK' }}</flux:badge>
                     </div>
                 </div>

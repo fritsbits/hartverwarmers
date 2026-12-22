@@ -7,7 +7,8 @@ return [
     | Bronbestand van de themakalender
     |--------------------------------------------------------------------------
     |
-    | themes.json is de enige bron voor thema's, gelegenheden en koppelingen.
+    | themes.json bevat thema's, gelegenheden en geredigeerde koppelingen.
+    | Automatische aanvullingen en beoordelingen staan duurzaam in de databank.
     | themes:health-check leest het via deze sleutel, zodat een test een
     | fixture kan meegeven zonder aan het echte bestand te raken.
     |
@@ -30,8 +31,8 @@ return [
     |                            bestand maar nul gepubliceerde fiches
     | max_drift                  verschillen tussen de oplosbare slugs in het
     |                            bestand en de rijen in fiche_theme
-    | max_fiches_after_watermark gepubliceerde fiches aangemaakt na de
-    |                            fiche_match_watermark in het bestand
+    | max_fiches_after_watermark gepubliceerde fiches die nog op automatische
+    |                            beoordeling tegen de huidige thema's wachten
     |
     */
 

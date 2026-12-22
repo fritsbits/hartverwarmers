@@ -5,6 +5,7 @@ namespace Tests\Feature\Infrastructure;
 use App\Models\Fiche;
 use App\Models\Theme;
 use App\Models\ThemeOccurrence;
+use App\Services\ThemeFicheMatcher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -188,21 +189,21 @@ class ThemesHealthCheckTest extends TestCase
         $this->assertSame(1, Cache::get(self::SNAPSHOT_KEY)['drift']['count']);
     }
 
-    public function test_treats_a_missing_watermark_as_exceeded(): void
+    public function test_a_missing_legacy_watermark_is_healthy_when_fiches_are_processed(): void
     {
         Mail::spy();
         $this->writeThemesFile($this->seedHealthyDatabase(), watermark: null);
 
         $this->artisan('themes:health-check')->assertSuccessful();
 
-        Mail::shouldHaveReceived('raw')->once();
+        Mail::shouldNotHaveReceived('raw');
         $snapshot = Cache::get(self::SNAPSHOT_KEY);
         $this->assertNull($snapshot['watermark']);
-        $this->assertNull($snapshot['fiches_after_watermark']);
-        $this->assertSame(['fiches_after_watermark'], $snapshot['exceeded']);
+        $this->assertSame(0, $snapshot['fiches_after_watermark']);
+        $this->assertSame([], $snapshot['exceeded']);
     }
 
-    public function test_counts_published_fiches_created_after_the_watermark(): void
+    public function test_counts_pending_published_fiches_regardless_of_creation_date(): void
     {
         Mail::spy();
         config(['themes.health.max_fiches_after_watermark' => 2]);
@@ -216,7 +217,7 @@ class ThemesHealthCheckTest extends TestCase
 
         Mail::shouldHaveReceived('raw')->once();
         $snapshot = Cache::get(self::SNAPSHOT_KEY);
-        $this->assertSame(3, $snapshot['fiches_after_watermark']);
+        $this->assertSame(4, $snapshot['fiches_after_watermark']);
         $this->assertSame(['fiches_after_watermark'], $snapshot['exceeded']);
     }
 
@@ -241,6 +242,11 @@ class ThemesHealthCheckTest extends TestCase
     {
         $this->createTheme('wereldyogadag', today()->addDays(20)->toDateString(), ['yoga-voor-bewoners']);
         $this->createTheme('kerst', today()->addDays($horizonDaysAhead)->toDateString(), ['kerstkoor']);
+
+        Fiche::query()->update([
+            'themes_matched_at' => now(),
+            'theme_match_catalogue_hash' => app(ThemeFicheMatcher::class)->catalogueHash(),
+        ]);
 
         return [
             ['slug' => 'wereldyogadag', 'fiche_slugs' => ['yoga-voor-bewoners']],

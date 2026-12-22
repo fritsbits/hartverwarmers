@@ -242,7 +242,7 @@ class SuggestThemeFichesTest extends TestCase
         });
 
         $this->artisan('themes:suggest-fiches', ['--file' => $this->path])
-            ->assertSuccessful();
+            ->assertFailed();
 
         $this->assertArrayNotHasKey('fiche_slugs', $this->themeIn('baarddag'));
         $this->assertSame(['kaarsen-maken'], $this->themeIn('dierendag')['fiche_slugs']);
@@ -340,6 +340,70 @@ class SuggestThemeFichesTest extends TestCase
             ->assertSuccessful();
 
         $this->assertSame(['kaarsen-maken'], $this->themeIn('dierendag')['fiche_slugs']);
+        $this->assertSame('2026-09-01', $this->watermark());
+    }
+
+    public function test_refresh_adds_matches_without_replacing_curated_links(): void
+    {
+        Fiche::factory()->published()->create(['slug' => 'nieuw']);
+        $this->writeThemes([
+            $this->theme('dierendag', 'Dierendag') + ['fiche_slugs' => ['bestaand']],
+            $this->theme('baarddag', 'Baarddag') + ['fiche_slugs' => []],
+        ], '2026-09-01');
+
+        ThemeFicheMatchAgent::fake(fn () => ['matches' => [['slug' => 'nieuw']]]);
+
+        $this->artisan('themes:suggest-fiches', ['--file' => $this->path, '--refresh-existing' => true])
+            ->assertSuccessful();
+
+        $this->assertSame(['bestaand', 'nieuw'], $this->themeIn('dierendag')['fiche_slugs']);
+        $this->assertSame(['nieuw'], $this->themeIn('baarddag')['fiche_slugs']);
+    }
+
+    public function test_a_successful_round_without_matches_still_advances_the_watermark(): void
+    {
+        $this->travelTo('2026-10-05 10:00:00');
+        Fiche::factory()->published()->create();
+        $this->writeThemes([$this->theme('baarddag', 'Baarddag')], '2026-09-01');
+        ThemeFicheMatchAgent::fake([['matches' => []]]);
+
+        $this->artisan('themes:suggest-fiches', ['--file' => $this->path])->assertSuccessful();
+
+        $this->assertSame('2026-10-05', $this->watermark());
+    }
+
+    public function test_skipped_themes_do_not_advance_the_watermark(): void
+    {
+        $this->travelTo('2026-10-05 10:00:00');
+        Fiche::factory()->published()->create(['slug' => 'nieuw']);
+        $this->writeThemes([
+            $this->theme('baarddag', 'Baarddag') + ['fiche_slugs' => []],
+            $this->theme('dierendag', 'Dierendag'),
+        ], '2026-09-01');
+        ThemeFicheMatchAgent::fake([['matches' => [['slug' => 'nieuw']]]]);
+
+        $this->artisan('themes:suggest-fiches', ['--file' => $this->path])->assertSuccessful();
+
+        $this->assertSame('2026-09-01', $this->watermark());
+    }
+
+    public function test_failed_themes_do_not_advance_the_watermark(): void
+    {
+        Fiche::factory()->published()->create(['slug' => 'nieuw']);
+        $this->writeThemes([
+            $this->theme('baarddag', 'Baarddag'),
+            $this->theme('dierendag', 'Dierendag'),
+        ], '2026-09-01');
+        ThemeFicheMatchAgent::fake(function ($prompt) {
+            if (str_contains((string) $prompt, 'Baarddag')) {
+                throw new \RuntimeException('api down');
+            }
+
+            return ['matches' => [['slug' => 'nieuw']]];
+        });
+
+        $this->artisan('themes:suggest-fiches', ['--file' => $this->path])->assertFailed();
+
         $this->assertSame('2026-09-01', $this->watermark());
     }
 

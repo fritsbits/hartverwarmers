@@ -52,6 +52,7 @@ Schedule::command('onboarding:send-emails')
     ->dailyAt('11:30')
     ->timezone('Europe/Brussels');
 Schedule::command('okr:warm-metrics')->hourly()->withoutOverlapping();
+Schedule::command('themes:match-fiches')->hourly()->withoutOverlapping(120);
 Schedule::command('themes:health-check')
     ->weeklyOn(1, '09:00')
     ->timezone('Europe/Brussels');

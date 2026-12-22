@@ -16,6 +16,11 @@ class FicheObserver
 
     public function saving(Fiche $fiche): void
     {
+        if ($fiche->isDirty(['published', 'title', 'description', 'aanleiding', 'practical_tips', 'materials', 'target_audience'])) {
+            $fiche->themes_matched_at = null;
+            $fiche->theme_match_catalogue_hash = null;
+        }
+
         $fiche->completeness_score = $fiche->calculateCompletenessScore();
     }
 
@@ -30,6 +35,15 @@ class FicheObserver
 
     public function updated(Fiche $fiche): void
     {
+        if ($fiche->wasChanged(['published', 'title', 'description', 'aanleiding', 'practical_tips', 'materials', 'target_audience'])) {
+            // A stale model may have originally loaded null markers, so assigning
+            // null in saving alone does not guarantee they appear in its UPDATE.
+            Fiche::query()->whereKey($fiche->id)->update([
+                'themes_matched_at' => null,
+                'theme_match_catalogue_hash' => null,
+            ]);
+        }
+
         if ($fiche->isDirty('title')) {
             AssignFicheIcon::dispatch($fiche);
         }
