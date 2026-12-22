@@ -15,6 +15,7 @@ class SuggestThemeFiches extends Command
         {--slug=* : Only run for these theme slugs}
         {--max=6 : Maximum number of fiches to link per theme}
         {--force : Also redo themes that already have fiche_slugs}
+        {--refresh-existing : Reassess all themes, adding matches without replacing existing links}
         {--dry-run : Report what would change without writing the file}';
 
     protected $description = 'Suggest fiche links per calendar theme and write them into the themes JSON as fiche_slugs. Never writes to the database; run themes:import afterwards.';
@@ -23,10 +24,9 @@ class SuggestThemeFiches extends Command
      * A theme keeps whatever links it already has unless the run finds at least
      * one match, so a bad AI day can never empty a hand-curated list.
      *
-     * A run over the whole calendar also moves fiche_match_watermark to today:
-     * themes:health-check counts the fiches published after that date as
-     * "not yet matched". A run limited with --slug leaves the stamp alone,
-     * because the new fiches were only held against some of the themes.
+     * Only a fully successful assessment of every theme moves the legacy
+     * fiche_match_watermark. Runtime health uses per-fiche assessment state;
+     * this stamp remains a record of manual rounds against the JSON catalogue.
      */
     public function handle(): int
     {
@@ -64,17 +64,19 @@ class SuggestThemeFiches extends Command
         $max = max(1, (int) $this->option('max'));
         $only = (array) $this->option('slug');
         $force = (bool) $this->option('force');
+        $refresh = (bool) $this->option('refresh-existing');
 
         $rows = [];
         $empty = [];
         $failed = [];
+        $reviewed = 0;
 
         foreach ($data['themes'] as $index => $theme) {
             if ($only !== [] && ! in_array($theme['slug'] ?? '', $only, true)) {
                 continue;
             }
 
-            if (! $force && array_key_exists('fiche_slugs', $theme)) {
+            if (! $force && ! $refresh && array_key_exists('fiche_slugs', $theme)) {
                 continue;
             }
 
@@ -89,6 +91,7 @@ class SuggestThemeFiches extends Command
             }
 
             $slugs = $this->validate($matches, $catalogue, $theme['slug']);
+            $reviewed++;
 
             if ($slugs === []) {
                 $empty[] = $theme['slug'];
@@ -97,6 +100,9 @@ class SuggestThemeFiches extends Command
             }
 
             $slugs = array_slice($slugs, 0, $max);
+            if ($refresh) {
+                $slugs = array_values(array_unique(array_merge($theme['fiche_slugs'] ?? [], $slugs)));
+            }
             $data['themes'][$index]['fiche_slugs'] = $slugs;
 
             $rows[] = [$theme['slug'], count($slugs), implode(', ', $slugs)];
@@ -107,16 +113,18 @@ class SuggestThemeFiches extends Command
         if ($this->option('dry-run')) {
             $this->warn('DRY-RUN: het bestand is niet aangepast.');
 
-            return self::SUCCESS;
+            return $failed === [] ? self::SUCCESS : self::FAILURE;
         }
 
-        if ($rows === []) {
+        $complete = $only === [] && $failed === [] && $reviewed === count($data['themes']) && $reviewed > 0;
+
+        if ($rows === [] && ! $complete) {
             $this->info('Niets gewijzigd.');
 
-            return self::SUCCESS;
+            return $failed === [] ? self::SUCCESS : self::FAILURE;
         }
 
-        if ($only === []) {
+        if ($complete) {
             $data = $this->stampWatermark($data);
         }
 
@@ -124,7 +132,7 @@ class SuggestThemeFiches extends Command
 
         $this->info('Geschreven naar '.$path.'. Kijk de diff na en draai daarna themes:import.');
 
-        return self::SUCCESS;
+        return $failed === [] ? self::SUCCESS : self::FAILURE;
     }
 
     /**

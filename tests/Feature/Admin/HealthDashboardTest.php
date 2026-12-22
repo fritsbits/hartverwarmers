@@ -104,6 +104,7 @@ class HealthDashboardTest extends TestCase
         $response->assertSee('dag-van-de-verzorgenden');
         $response->assertSee('2 koppeling(en) alleen in het bestand');
         $response->assertSee('7');
+        $response->assertSee('Fiches die wachten op automatische themakoppeling');
         $response->assertSee('3 uur geleden');
         $response->assertDontSee('nog nooit gedraaid');
     }

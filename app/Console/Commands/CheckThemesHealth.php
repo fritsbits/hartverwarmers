@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\Fiche;
 use App\Models\Theme;
 use App\Models\ThemeOccurrence;
+use App\Services\ThemeFicheMatcher;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
@@ -66,7 +67,7 @@ class CheckThemesHealth extends Command
         $emptyUpcoming = $this->emptyUpcomingThemes($data['themes'], $today, (int) $thresholds['upcoming_window_days']);
         $drift = $this->drift($data['themes']);
         $watermark = $this->watermark($data);
-        $fichesAfterWatermark = $watermark === null ? null : $this->fichesAfterWatermark($watermark);
+        $fichesAfterWatermark = app(ThemeFicheMatcher::class)->pending()->count();
 
         $problems = [];
 
@@ -93,12 +94,10 @@ class CheckThemesHealth extends Command
             );
         }
 
-        if ($watermark === null) {
-            $problems['fiches_after_watermark'] = 'themes.json heeft geen fiche_match_watermark. Zonder die datumstempel valt niet te zeggen hoeveel fiches nog geen koppelronde gezien hebben. Zet hem bovenaan het bestand op de datum van de laatste ronde.';
-        } elseif ($fichesAfterWatermark > (int) $thresholds['max_fiches_after_watermark']) {
+        if ($fichesAfterWatermark > (int) $thresholds['max_fiches_after_watermark']) {
             $problems['fiches_after_watermark'] = sprintf(
-                'Sinds %s zijn er %d fiches gepubliceerd die nog geen koppelronde gezien hebben (maximum %d). Draai themes:suggest-fiches, kijk de diff na en draai themes:import.',
-                $watermark, $fichesAfterWatermark, (int) $thresholds['max_fiches_after_watermark'],
+                'Er wachten %d gepubliceerde fiches op automatische themakoppeling (maximum %d). Controleer de geplande taak en de AI-configuratie; probeer themes:match-fiches opnieuw.',
+                $fichesAfterWatermark, (int) $thresholds['max_fiches_after_watermark'],
             );
         }
 
@@ -226,7 +225,7 @@ class CheckThemesHealth extends Command
             ->unique();
 
         $databasePairs = Theme::query()
-            ->with(['fiches' => fn ($query) => $query->withTrashed()])
+            ->with(['fiches' => fn ($query) => $query->withTrashed()->wherePivot('is_automatic', false)])
             ->get()
             ->flatMap(fn (Theme $theme) => $theme->fiches->map(
                 fn (Fiche $fiche): string => $theme->slug.' > '.$fiche->slug,
@@ -260,14 +259,6 @@ class CheckThemesHealth extends Command
         } catch (\Throwable) {
             return null;
         }
-    }
-
-    private function fichesAfterWatermark(string $watermark): int
-    {
-        return Fiche::query()
-            ->published()
-            ->where('created_at', '>', CarbonImmutable::parse($watermark)->endOfDay())
-            ->count();
     }
 
     /**

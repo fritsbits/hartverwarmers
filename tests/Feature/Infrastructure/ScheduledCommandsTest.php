@@ -36,6 +36,16 @@ class ScheduledCommandsTest extends TestCase
         $this->assertCommandIsScheduled('fiches:assign-icons');
     }
 
+    public function test_theme_matching_runs_hourly_without_overlapping(): void
+    {
+        $event = collect($this->app->make(Schedule::class)->events())
+            ->first(fn (Event $event): bool => $this->scheduledCommandName($event) === 'themes:match-fiches');
+
+        $this->assertNotNull($event);
+        $this->assertSame('0 * * * *', $event->expression);
+        $this->assertTrue($event->withoutOverlapping);
+    }
+
     public function test_orphan_cleanup_is_scheduled(): void
     {
         $this->assertCommandIsScheduled('file:cleanup-orphans');

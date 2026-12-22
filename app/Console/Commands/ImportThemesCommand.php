@@ -90,12 +90,6 @@ class ImportThemesCommand extends Command
                     $theme = Theme::where('slug', $row['slug'])->first();
                     $slugs = is_array($row['fiche_slugs']) ? array_values(array_filter($row['fiche_slugs'])) : [];
 
-                    if ($slugs === []) {
-                        $theme->fiches()->sync([]);
-
-                        continue;
-                    }
-
                     $found = Fiche::whereIn('slug', $slugs)->pluck('id', 'slug');
 
                     foreach ($slugs as $slug) {
@@ -105,7 +99,13 @@ class ImportThemesCommand extends Command
                         }
                     }
 
-                    $theme->fiches()->sync($found->values()->all());
+                    // Restrict deletion in SQL so a concurrent automatic addition
+                    // survives even when the database uses READ COMMITTED.
+                    $theme->fiches()->wherePivot('is_automatic', false)
+                        ->wherePivotNotIn('fiche_id', $found->values()->all())->detach();
+                    $theme->fiches()->syncWithoutDetaching(
+                        $found->mapWithKeys(fn ($id): array => [$id => ['is_automatic' => false]])->all(),
+                    );
                     $stats['fiche_links_synced'] += $found->count();
                 }
 

@@ -57,6 +57,7 @@ class Fiche extends Model
             'diamond_awarded_at' => 'datetime',
             'quality_assessed_at' => 'datetime',
             'ai_suggestions' => 'array',
+            'themes_matched_at' => 'datetime',
         ];
     }
 
