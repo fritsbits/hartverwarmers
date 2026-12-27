@@ -44,7 +44,7 @@ class AdminDiamondRotationController extends Controller
             'currentDiamond' => $currentDiamond,
             'nextMonth' => $nextMonth,
             'nextRotation' => $nextRotation,
-            'candidates' => $finder->candidates(8),
+            'candidates' => $finder->candidates($nextMonth, 8),
             'history' => $history,
         ]);
     }

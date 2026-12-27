@@ -256,7 +256,7 @@ class MailPreviewController extends Controller
 
     private function buildDiamondRotationSuggestionMail(): Mailable
     {
-        $candidates = app(CandidateFinder::class)->candidates(4);
+        $candidates = app(CandidateFinder::class)->candidates(now()->startOfMonth()->addMonth(), 4);
 
         if ($candidates->isEmpty()) {
             $candidates = Fiche::published()
