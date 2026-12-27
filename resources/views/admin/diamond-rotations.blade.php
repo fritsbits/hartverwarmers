@@ -64,7 +64,7 @@
             @endif
 
             @if ($candidates->isEmpty())
-                <p class="text-sm text-red-600">Geen kandidaten: elke gepubliceerde fiche heeft al een diamantje. Zonder kandidaat kan de wissel niet doorgaan en zou de maandelijkse update twee keer hetzelfde diamantje tonen.</p>
+                <p class="text-sm text-red-600">Geen kandidaten: elke gepubliceerde fiche heeft al een diamantje of past niet bij deze maand. Zonder kandidaat kan de wissel niet doorgaan en zou de maandelijkse update twee keer hetzelfde diamantje tonen.</p>
             @else
                 <div class="overflow-x-auto">
                     <table class="w-full text-sm">

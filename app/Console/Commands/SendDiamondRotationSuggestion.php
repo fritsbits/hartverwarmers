@@ -29,7 +29,7 @@ class SendDiamondRotationSuggestion extends Command
             return Command::SUCCESS;
         }
 
-        $candidates = $finder->candidates(4);
+        $candidates = $finder->candidates($month, 4);
 
         if ($candidates->isEmpty()) {
             $this->sendNoCandidatesAlert($month);
@@ -95,7 +95,7 @@ class SendDiamondRotationSuggestion extends Command
         $monthLabel = $month->locale('nl_BE')->isoFormat('MMMM YYYY');
 
         Mail::raw(
-            "Er zijn momenteel geen kandidaten voor het diamantje van {$monthLabel} (gepubliceerde fiches zonder diamantje).\n\n"
+            "Er zijn momenteel geen kandidaten voor het diamantje van {$monthLabel} (gepubliceerde fiches zonder diamantje die in die maand passen).\n\n"
             ."De automatische wissel op 1 {$month->locale('nl_BE')->isoFormat('MMMM')} kan daardoor niet doorgaan. Ken handmatig een diamantje toe via het fiche-overzicht, anders vermeldt de maandelijkse update twee maanden na elkaar hetzelfde diamantje.",
             function ($message) use ($monthLabel): void {
                 $message->to($this->adminAddress())
