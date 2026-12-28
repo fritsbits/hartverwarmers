@@ -3,11 +3,12 @@
 namespace Database\Factories;
 
 use App\Models\File;
+use App\Models\FileUpload;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\FileUpload>
+ * @extends Factory<FileUpload>
  */
 class FileUploadFactory extends Factory
 {

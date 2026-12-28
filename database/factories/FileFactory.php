@@ -3,10 +3,11 @@
 namespace Database\Factories;
 
 use App\Models\Fiche;
+use App\Models\File;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\File>
+ * @extends Factory<File>
  */
 class FileFactory extends Factory
 {
@@ -50,7 +51,7 @@ class FileFactory extends Factory
         ]);
     }
 
-    public function generatedPdf(\App\Models\File $sourceFile): static
+    public function generatedPdf(File $sourceFile): static
     {
         return $this->state(fn () => [
             'source_file_id' => $sourceFile->id,

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Pages;
 
+use App\Livewire\ContributorIndex;
 use App\Models\Comment;
 use App\Models\Fiche;
 use App\Models\Initiative;
@@ -32,7 +33,7 @@ class ContributorIndexTest extends TestCase
 
         $userWithoutFiche = User::factory()->create(['first_name' => 'Onzichtbaar', 'last_name' => 'Persoon']);
 
-        Livewire::test(\App\Livewire\ContributorIndex::class)
+        Livewire::test(ContributorIndex::class)
             ->assertSee('Zichtbaar Persoon')
             ->assertDontSee('Onzichtbaar Persoon');
     }
@@ -43,7 +44,7 @@ class ContributorIndexTest extends TestCase
         $user = User::factory()->create(['first_name' => 'Test', 'last_name' => 'Bijdrager']);
         Fiche::factory()->published()->count(3)->create(['user_id' => $user->id, 'initiative_id' => $initiative->id]);
 
-        Livewire::test(\App\Livewire\ContributorIndex::class)
+        Livewire::test(ContributorIndex::class)
             ->assertSee('Test Bijdrager')
             ->assertSeeHtml('>3</span>');
     }
@@ -54,7 +55,7 @@ class ContributorIndexTest extends TestCase
         $user = User::factory()->create();
         Fiche::factory()->published()->create(['user_id' => $user->id, 'initiative_id' => $initiative->id]);
 
-        Livewire::test(\App\Livewire\ContributorIndex::class)
+        Livewire::test(ContributorIndex::class)
             ->assertSee('Muziektherapie');
     }
 
@@ -68,7 +69,7 @@ class ContributorIndexTest extends TestCase
         $an = User::factory()->create(['first_name' => 'An', 'last_name' => 'Janssens']);
         Fiche::factory()->published()->create(['user_id' => $an->id, 'initiative_id' => $initiative->id]);
 
-        Livewire::test(\App\Livewire\ContributorIndex::class)
+        Livewire::test(ContributorIndex::class)
             ->set('search', 'Peeters')
             ->assertSee('Jan Peeters')
             ->assertDontSee('An Janssens');
@@ -84,7 +85,7 @@ class ContributorIndexTest extends TestCase
         $user2 = User::factory()->create(['first_name' => 'Test', 'last_name' => 'Twee', 'organisation' => 'Den Bogaet']);
         Fiche::factory()->published()->create(['user_id' => $user2->id, 'initiative_id' => $initiative->id]);
 
-        Livewire::test(\App\Livewire\ContributorIndex::class)
+        Livewire::test(ContributorIndex::class)
             ->set('search', 'Pniel')
             ->assertSee('Test Eén')
             ->assertDontSee('Test Twee');
@@ -189,7 +190,7 @@ class ContributorIndexTest extends TestCase
         $user = User::factory()->create();
         Fiche::factory()->published()->count(2)->create(['user_id' => $user->id, 'initiative_id' => $initiative->id]);
 
-        Livewire::test(\App\Livewire\ContributorIndex::class)
+        Livewire::test(ContributorIndex::class)
             ->assertSee('bijdragers')
             ->assertSee('organisaties')
             ->assertSee('fiches');
@@ -213,7 +214,7 @@ class ContributorIndexTest extends TestCase
             'created_at' => now()->subMonth(),
         ]);
 
-        Livewire::test(\App\Livewire\ContributorIndex::class)
+        Livewire::test(ContributorIndex::class)
             ->assertSee('Wie deelde er recent?')
             ->assertSee('Recent Actief')
             ->assertSee('Ouder Actief');
@@ -239,7 +240,7 @@ class ContributorIndexTest extends TestCase
             'initiative_id' => $initiative->id,
         ]);
 
-        Livewire::test(\App\Livewire\ContributorIndex::class)
+        Livewire::test(ContributorIndex::class)
             ->assertSee('Welkom, nieuwe bijdragers')
             ->assertSee('Nieuwkomer1 Test')
             ->assertSee('Nieuwkomer2 Test')
@@ -259,7 +260,7 @@ class ContributorIndexTest extends TestCase
             ]);
         }
 
-        Livewire::test(\App\Livewire\ContributorIndex::class)
+        Livewire::test(ContributorIndex::class)
             ->assertDontSee('Welkom, nieuwe bijdragers');
     }
 
@@ -279,7 +280,7 @@ class ContributorIndexTest extends TestCase
             'initiative_id' => $initiative->id,
         ]);
 
-        $component = Livewire::test(\App\Livewire\ContributorIndex::class)
+        $component = Livewire::test(ContributorIndex::class)
             ->assertSee('Onze topbijdragers')
             ->assertSee('Top Bijdrager')
             ->assertSee('Minder Bijdrager');
@@ -321,7 +322,7 @@ class ContributorIndexTest extends TestCase
             ]);
         }
 
-        Livewire::test(\App\Livewire\ContributorIndex::class)
+        Livewire::test(ContributorIndex::class)
             ->assertSee('Betrokken collega\'s', escape: false)
             ->assertSee('Engager1 Test')
             ->assertSee('Engager2 Test')
@@ -348,7 +349,7 @@ class ContributorIndexTest extends TestCase
             ]);
         }
 
-        Livewire::test(\App\Livewire\ContributorIndex::class)
+        Livewire::test(ContributorIndex::class)
             ->assertDontSee('Betrokken collega\'s', escape: false);
     }
 
@@ -358,7 +359,7 @@ class ContributorIndexTest extends TestCase
         $user = User::factory()->create(['first_name' => 'Zoekbaar', 'last_name' => 'Persoon']);
         Fiche::factory()->published()->create(['user_id' => $user->id, 'initiative_id' => $initiative->id]);
 
-        Livewire::test(\App\Livewire\ContributorIndex::class)
+        Livewire::test(ContributorIndex::class)
             ->set('search', 'Zoekbaar')
             ->assertDontSee('Wie deelde er recent?')
             ->assertDontSee('Welkom, nieuwe bijdragers')
@@ -384,7 +385,7 @@ class ContributorIndexTest extends TestCase
             'created_at' => now()->subDay(),
         ]);
 
-        Livewire::test(\App\Livewire\ContributorIndex::class)
+        Livewire::test(ContributorIndex::class)
             ->assertSeeInOrder(['Nieuwer Persoon', 'Ouder Persoon']);
     }
 

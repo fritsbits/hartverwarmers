@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Models\Like;
 use App\Models\Tag;
 use App\Services\DiamantService;
+use Carbon\Carbon;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
 
@@ -21,7 +22,7 @@ class OnboardingBanner extends Component
         $user = auth()->user();
 
         // Existing users (pre-launch) see the whats-new banner instead
-        if ($user->created_at->lt(\Carbon\Carbon::parse(config('hartverwarmers.launch_date')))) {
+        if ($user->created_at->lt(Carbon::parse(config('hartverwarmers.launch_date')))) {
             return;
         }
 

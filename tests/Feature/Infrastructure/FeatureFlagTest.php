@@ -3,6 +3,7 @@
 namespace Tests\Feature\Infrastructure;
 
 use App\Features\DiamantGoals;
+use App\Livewire\FicheEdit;
 use App\Models\Fiche;
 use App\Models\Initiative;
 use App\Models\Tag;
@@ -10,6 +11,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Laravel\Pennant\Feature;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class FeatureFlagTest extends TestCase
@@ -242,7 +244,7 @@ class FeatureFlagTest extends TestCase
 
         $this->actingAs($user);
 
-        \Livewire\Livewire::test(\App\Livewire\FicheEdit::class, ['fiche' => $fiche])
+        Livewire::test(FicheEdit::class, ['fiche' => $fiche])
             ->set('title', 'Updated Title')
             ->set('selectedThemeTags', [$themeTag->id])
             ->call('save');
