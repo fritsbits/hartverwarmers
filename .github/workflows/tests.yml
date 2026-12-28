@@ -17,7 +17,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.5'
-          extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, sqlite, pdo_sqlite
+          extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, sqlite, pdo_sqlite, imagick
           coverage: none
 
       - name: Setup Node
@@ -27,7 +27,13 @@ jobs:
           cache: 'npm'
 
       - name: Install system dependencies
-        run: sudo apt-get install -y poppler-utils
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils ghostscript
+
+      # Ubuntu blokkeert PDF's in ImageMagick; de previews van fiches lezen ze wel.
+      - name: Allow ImageMagick to read PDFs
+        run: sudo sed -i -E 's/rights="none" pattern="PDF"/rights="read|write" pattern="PDF"/' /etc/ImageMagick-*/policy.xml
 
       - name: Configure Flux Pro
         env:
