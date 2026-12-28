@@ -30,8 +30,15 @@ jobs:
         run: sudo apt-get install -y poppler-utils
 
       - name: Configure Flux Pro
-        if: ${{ secrets.FLUX_LICENSE_KEY != '' }}
-        run: composer config http-basic.composer.fluxui.dev "${{ secrets.FLUX_LICENSE_EMAIL }}" "${{ secrets.FLUX_LICENSE_KEY }}"
+        env:
+          FLUX_LICENSE_EMAIL: ${{ secrets.FLUX_LICENSE_EMAIL }}
+          FLUX_LICENSE_KEY: ${{ secrets.FLUX_LICENSE_KEY }}
+        run: |
+          if [ -z "$FLUX_LICENSE_KEY" ]; then
+            echo "::error::Het secret FLUX_LICENSE_KEY ontbreekt; Flux Pro kan niet geïnstalleerd worden."
+            exit 1
+          fi
+          composer config http-basic.composer.fluxui.dev "$FLUX_LICENSE_EMAIL" "$FLUX_LICENSE_KEY"
 
       - name: Install Composer dependencies
         run: composer install --no-interaction --prefer-dist --optimize-autoloader
@@ -63,8 +70,15 @@ jobs:
           coverage: none
 
       - name: Configure Flux Pro
-        if: ${{ secrets.FLUX_LICENSE_KEY != '' }}
-        run: composer config http-basic.composer.fluxui.dev "${{ secrets.FLUX_LICENSE_EMAIL }}" "${{ secrets.FLUX_LICENSE_KEY }}"
+        env:
+          FLUX_LICENSE_EMAIL: ${{ secrets.FLUX_LICENSE_EMAIL }}
+          FLUX_LICENSE_KEY: ${{ secrets.FLUX_LICENSE_KEY }}
+        run: |
+          if [ -z "$FLUX_LICENSE_KEY" ]; then
+            echo "::error::Het secret FLUX_LICENSE_KEY ontbreekt; Flux Pro kan niet geïnstalleerd worden."
+            exit 1
+          fi
+          composer config http-basic.composer.fluxui.dev "$FLUX_LICENSE_EMAIL" "$FLUX_LICENSE_KEY"
 
       - name: Install Composer dependencies
         run: composer install --no-interaction --prefer-dist --optimize-autoloader
